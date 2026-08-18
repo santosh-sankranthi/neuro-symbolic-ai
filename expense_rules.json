@@ -1,0 +1,170 @@
+{
+  "nodes": [
+    {
+      "id": "input_node",
+      "name": "Expense Claim Input",
+      "type": "inputNode"
+    },
+    {
+      "id": "expense_decision_table",
+      "name": "Corporate Expense Approval Matrix",
+      "type": "decisionTableNode",
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [
+          {
+            "id": "in_receipt",
+            "name": "Has Itemized Receipt",
+            "field": "has_itemized_receipt",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_type",
+            "name": "Expense Type",
+            "field": "expense_type",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_amt",
+            "name": "Amount (USD)",
+            "field": "amount",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_preapp",
+            "name": "Is Pre-Approved",
+            "field": "is_preapproved",
+            "defaultValue": ""
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out_decision",
+            "name": "Decision",
+            "field": "decision",
+            "defaultValue": ""
+          },
+          {
+            "id": "out_ratio",
+            "name": "Reimbursement Ratio",
+            "field": "reimbursement_ratio",
+            "defaultValue": "0.0"
+          },
+          {
+            "id": "out_reason",
+            "name": "Audit Reason",
+            "field": "audit_reason",
+            "defaultValue": ""
+          }
+        ],
+        "rules": [
+          {
+            "_id": "rule_0_negative_amount",
+            "_description": "Rule 0: If amount < 0 -> REJECTED (invalid negative claim amount)",
+            "in_receipt": "",
+            "in_type": "",
+            "in_amt": "< 0",
+            "in_preapp": "",
+            "out_decision": "\"REJECTED\"",
+            "out_ratio": "0.0",
+            "out_reason": "\"Invalid negative expense amount\""
+          },
+          {
+            "_id": "rule_1_missing_receipt",
+            "_description": "Rule 1: If has_itemized_receipt is false -> REJECTED, ratio 0.0, reason: Missing receipt",
+            "in_receipt": "false",
+            "in_type": "",
+            "in_amt": "",
+            "in_preapp": "",
+            "out_decision": "\"REJECTED\"",
+            "out_ratio": "0.0",
+            "out_reason": "\"Missing receipt\""
+          },
+          {
+            "_id": "rule_2_meal_per_diem",
+            "_description": "Rule 2: If expense_type == MEAL and amount <= 75.0 -> AUTO_APPROVED, ratio 1.0, reason: Meal under daily per-diem",
+            "in_receipt": "",
+            "in_type": "\"MEAL\"",
+            "in_amt": "<= 75.0",
+            "in_preapp": "",
+            "out_decision": "\"AUTO_APPROVED\"",
+            "out_ratio": "1.0",
+            "out_reason": "\"Meal under daily per-diem\""
+          },
+          {
+            "_id": "rule_3_meal_over_limit_approved",
+            "_description": "Rule 3: If expense_type == MEAL and amount > 75.0 and is_preapproved == true -> AUTO_APPROVED, ratio 1.0, reason: Over-limit meal with prior approval",
+            "in_receipt": "",
+            "in_type": "\"MEAL\"",
+            "in_amt": "> 75.0",
+            "in_preapp": "true",
+            "out_decision": "\"AUTO_APPROVED\"",
+            "out_ratio": "1.0",
+            "out_reason": "\"Over-limit meal with prior approval\""
+          },
+          {
+            "_id": "rule_4_travel_preapproved_under_threshold",
+            "_description": "Rule 4: If expense_type in [FLIGHT, HOTEL] and amount <= 1000.0 and is_preapproved == true -> AUTO_APPROVED, ratio 1.0, reason: Pre-approved travel within threshold",
+            "in_receipt": "",
+            "in_type": "\"FLIGHT\", \"HOTEL\"",
+            "in_amt": "<= 1000.0",
+            "in_preapp": "true",
+            "out_decision": "\"AUTO_APPROVED\"",
+            "out_ratio": "1.0",
+            "out_reason": "\"Pre-approved travel within threshold\""
+          },
+          {
+            "_id": "rule_5a_amount_over_1000",
+            "_description": "Rule 5a: If amount > 1000.0 -> MANAGER_REVIEW, ratio 0.0, reason: Requires human manager sign-off",
+            "in_receipt": "",
+            "in_type": "",
+            "in_amt": "> 1000.0",
+            "in_preapp": "",
+            "out_decision": "\"MANAGER_REVIEW\"",
+            "out_ratio": "0.0",
+            "out_reason": "\"Requires human manager sign-off\""
+          },
+          {
+            "_id": "rule_5b_not_preapproved",
+            "_description": "Rule 5b: If is_preapproved == false -> MANAGER_REVIEW, ratio 0.0, reason: Requires human manager sign-off",
+            "in_receipt": "",
+            "in_type": "",
+            "in_amt": "",
+            "in_preapp": "false",
+            "out_decision": "\"MANAGER_REVIEW\"",
+            "out_ratio": "0.0",
+            "out_reason": "\"Requires human manager sign-off\""
+          },
+          {
+            "_id": "rule_6_default_fallback",
+            "_description": "Rule 6: Fallback -> MANAGER_REVIEW, ratio 0.0, reason: Default policy review",
+            "in_receipt": "",
+            "in_type": "",
+            "in_amt": "",
+            "in_preapp": "",
+            "out_decision": "\"MANAGER_REVIEW\"",
+            "out_ratio": "0.0",
+            "out_reason": "\"Default policy review\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "output_node",
+      "name": "Expense Decision Output",
+      "type": "outputNode"
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_in_to_dt",
+      "sourceId": "input_node",
+      "targetId": "expense_decision_table"
+    },
+    {
+      "id": "edge_dt_to_out",
+      "sourceId": "expense_decision_table",
+      "targetId": "output_node"
+    }
+  ]
+}

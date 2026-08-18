@@ -1,0 +1,184 @@
+{
+  "nodes": [
+    {
+      "id": "loan_input_node",
+      "name": "Loan Applicant Data",
+      "type": "inputNode"
+    },
+    {
+      "id": "loan_decision_table",
+      "name": "Automated Loan Underwriting Matrix",
+      "type": "decisionTableNode",
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [
+          {
+            "id": "in_bk",
+            "name": "Has Bankruptcy Record",
+            "field": "has_bankruptcy_record",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_score",
+            "name": "Credit Score",
+            "field": "credit_score",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_dti",
+            "name": "Debt to Income Ratio (%)",
+            "field": "debt_to_income_ratio",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_income",
+            "name": "Annual Income (USD)",
+            "field": "annual_income",
+            "defaultValue": ""
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out_decision",
+            "name": "Decision",
+            "field": "decision",
+            "defaultValue": ""
+          },
+          {
+            "id": "out_amount",
+            "name": "Max Approved Amount (USD)",
+            "field": "max_approved_amount",
+            "defaultValue": "0"
+          },
+          {
+            "id": "out_tier",
+            "name": "Risk Tier",
+            "field": "risk_tier",
+            "defaultValue": ""
+          },
+          {
+            "id": "out_reason",
+            "name": "Audit Reason",
+            "field": "audit_reason",
+            "defaultValue": ""
+          }
+        ],
+        "rules": [
+          {
+            "_id": "rule_0a_negative_dti",
+            "_description": "Rule 0a: If dti < 0 -> DECLINED (invalid negative ratio)",
+            "in_bk": "",
+            "in_score": "",
+            "in_dti": "< 0",
+            "in_income": "",
+            "out_decision": "\"DECLINED\"",
+            "out_amount": "0",
+            "out_tier": "\"HIGH_RISK\"",
+            "out_reason": "\"Invalid negative debt-to-income ratio\""
+          },
+          {
+            "_id": "rule_0b_negative_income",
+            "_description": "Rule 0b: If annual_income < 0 -> DECLINED (invalid negative income)",
+            "in_bk": "",
+            "in_score": "",
+            "in_dti": "",
+            "in_income": "< 0",
+            "out_decision": "\"DECLINED\"",
+            "out_amount": "0",
+            "out_tier": "\"HIGH_RISK\"",
+            "out_reason": "\"Invalid negative annual income\""
+          },
+          {
+            "_id": "rule_1_bankruptcy",
+            "_description": "Rule 1: If has_bankruptcy_record == true -> DECLINED",
+            "in_bk": "true",
+            "in_score": "",
+            "in_dti": "",
+            "in_income": "",
+            "out_decision": "\"DECLINED\"",
+            "out_amount": "0",
+            "out_tier": "\"HIGH_RISK\"",
+            "out_reason": "\"Recent bankruptcy on credit history\""
+          },
+          {
+            "_id": "rule_2_prime_approval",
+            "_description": "Rule 2: If credit_score >= 720 and dti <= 35.0 and annual_income >= 80000 -> INSTANT_APPROVAL",
+            "in_bk": "false",
+            "in_score": ">= 720",
+            "in_dti": "<= 35.0",
+            "in_income": ">= 80000.0",
+            "out_decision": "\"INSTANT_APPROVAL\"",
+            "out_amount": "75000",
+            "out_tier": "\"PRIME\"",
+            "out_reason": "\"Prime tier automated qualification\""
+          },
+          {
+            "_id": "rule_3_near_prime",
+            "_description": "Rule 3: If credit_score >= 660 and dti <= 45.0 -> MANUAL_UNDERWRITING",
+            "in_bk": "false",
+            "in_score": ">= 660",
+            "in_dti": "<= 45.0",
+            "in_income": "",
+            "out_decision": "\"MANUAL_UNDERWRITING\"",
+            "out_amount": "35000",
+            "out_tier": "\"NEAR_PRIME\"",
+            "out_reason": "\"Near-prime applicant requiring income verification\""
+          },
+          {
+            "_id": "rule_4a_low_score",
+            "_description": "Rule 4a: If credit_score < 620 -> DECLINED",
+            "in_bk": "",
+            "in_score": "< 620",
+            "in_dti": "",
+            "in_income": "",
+            "out_decision": "\"DECLINED\"",
+            "out_amount": "0",
+            "out_tier": "\"HIGH_RISK\"",
+            "out_reason": "\"Credit score below minimum risk threshold\""
+          },
+          {
+            "_id": "rule_4b_high_dti",
+            "_description": "Rule 4b: If dti > 50.0 -> DECLINED",
+            "in_bk": "",
+            "in_score": "",
+            "in_dti": "> 50.0",
+            "in_income": "",
+            "out_decision": "\"DECLINED\"",
+            "out_amount": "0",
+            "out_tier": "\"HIGH_RISK\"",
+            "out_reason": "\"Debt-to-income ratio exceeds regulatory threshold\""
+          },
+          {
+            "_id": "rule_5_fallback",
+            "_description": "Rule 5: Fallback -> MANUAL_UNDERWRITING",
+            "in_bk": "",
+            "in_score": "",
+            "in_dti": "",
+            "in_income": "",
+            "out_decision": "\"MANUAL_UNDERWRITING\"",
+            "out_amount": "15000",
+            "out_tier": "\"STANDARD\"",
+            "out_reason": "\"Standard secondary underwriter review\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "loan_output_node",
+      "name": "Loan Decision Output",
+      "type": "outputNode"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_in_to_dt",
+      "sourceId": "loan_input_node",
+      "targetId": "loan_decision_table"
+    },
+    {
+      "id": "e_dt_to_out",
+      "sourceId": "loan_decision_table",
+      "targetId": "loan_output_node"
+    }
+  ]
+}

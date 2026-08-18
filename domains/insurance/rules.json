@@ -1,0 +1,185 @@
+{
+  "nodes": [
+    {
+      "id": "input_node",
+      "name": "Insurance Input Node",
+      "type": "inputNode"
+    },
+    {
+      "id": "insurance_decision_table",
+      "name": "Insurance Claim Settlement Matrix",
+      "type": "decisionTableNode",
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [
+          {
+            "id": "in_type",
+            "name": "Incident Type",
+            "field": "incident_type",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_police",
+            "name": "Has Police Report",
+            "field": "has_police_report",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_prior",
+            "name": "Prior Claims Count",
+            "field": "prior_claims_count",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_loss",
+            "name": "Claimed Loss",
+            "field": "claimed_loss",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_deductible",
+            "name": "Policy Deductible",
+            "field": "policy_deductible",
+            "defaultValue": "0.0"
+          },
+          {
+            "id": "in_fault",
+            "name": "Driver Fault Ratio",
+            "field": "driver_fault_ratio",
+            "defaultValue": ""
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out_decision",
+            "name": "Decision",
+            "field": "decision",
+            "defaultValue": ""
+          },
+          {
+            "id": "out_payout",
+            "name": "Settlement Payout",
+            "field": "settlement_payout",
+            "defaultValue": "0.0"
+          },
+          {
+            "id": "out_reason",
+            "name": "Audit Reason",
+            "field": "audit_reason",
+            "defaultValue": ""
+          }
+        ],
+        "rules": [
+          {
+            "_id": "ins_rule_1_theft_no_police",
+            "_description": "Theft claims require police report",
+            "in_type": "\"THEFT\"",
+            "in_police": "false",
+            "in_prior": "",
+            "in_loss": "",
+            "in_deductible": "",
+            "in_fault": "",
+            "out_decision": "\"DENIED\"",
+            "out_payout": "0.0",
+            "out_reason": "\"Theft claim requires mandatory police report\""
+          },
+          {
+            "_id": "ins_rule_2_fraud_frequency",
+            "_description": ">= 3 prior claims in 3 years triggers fraud investigation",
+            "in_type": "",
+            "in_police": "",
+            "in_prior": ">= 3",
+            "in_loss": "",
+            "in_deductible": "",
+            "in_fault": "",
+            "out_decision": "\"FRAUD_INVESTIGATION\"",
+            "out_payout": "0.0",
+            "out_reason": "\"High claim frequency triggers special investigation unit\""
+          },
+          {
+            "_id": "ins_rule_3_loss_under_deductible",
+            "_description": "Loss <= deductible yields zero payout denial",
+            "in_type": "",
+            "in_police": "",
+            "in_prior": "",
+            "in_loss": "<= policy_deductible",
+            "in_deductible": "",
+            "in_fault": "",
+            "out_decision": "\"DENIED\"",
+            "out_payout": "0.0",
+            "out_reason": "\"Claimed loss does not exceed policy deductible\""
+          },
+          {
+            "_id": "ins_rule_4_liability_100_fault",
+            "_description": "100% at fault in liability claim is denied",
+            "in_type": "\"LIABILITY\"",
+            "in_police": "",
+            "in_prior": "",
+            "in_loss": "",
+            "in_deductible": "",
+            "in_fault": ">= 1.0",
+            "out_decision": "\"DENIED\"",
+            "out_payout": "0.0",
+            "out_reason": "\"100% at-fault driver ineligible for liability payout\""
+          },
+          {
+            "_id": "ins_rule_5_fast_track_settlement",
+            "_description": "Low loss <= $3000, 0% fault, <= 1 prior claim auto-approved",
+            "in_type": "",
+            "in_police": "",
+            "in_prior": "<= 1",
+            "in_loss": "<= 3000.0",
+            "in_deductible": "",
+            "in_fault": "0.0",
+            "out_decision": "\"AUTO_APPROVED_PAYOUT\"",
+            "out_payout": "claimed_loss - policy_deductible",
+            "out_reason": "\"Low-value zero-fault expedited settlement\""
+          },
+          {
+            "_id": "ins_rule_6_standard_adjuster_review",
+            "_description": "Standard claim up to $10000 with partial fault routed to adjuster",
+            "in_type": "",
+            "in_police": "",
+            "in_prior": "",
+            "in_loss": "<= 10000.0",
+            "in_deductible": "",
+            "in_fault": "<= 0.5",
+            "out_decision": "\"ADJUSTER_REVIEW\"",
+            "out_payout": "(claimed_loss * (1.0 - driver_fault_ratio)) - policy_deductible",
+            "out_reason": "\"Standard claim routed to claims adjuster for final appraisal\""
+          },
+          {
+            "_id": "ins_rule_7_fallback",
+            "_description": "Complex claim fallback",
+            "in_type": "",
+            "in_police": "",
+            "in_prior": "",
+            "in_loss": "",
+            "in_deductible": "",
+            "in_fault": "",
+            "out_decision": "\"ADJUSTER_REVIEW\"",
+            "out_payout": "0.0",
+            "out_reason": "\"Complex claim requires manual adjuster review\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "output_node",
+      "name": "Insurance Output Node",
+      "type": "outputNode"
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_in_to_dt",
+      "sourceId": "input_node",
+      "targetId": "insurance_decision_table"
+    },
+    {
+      "id": "edge_dt_to_out",
+      "sourceId": "insurance_decision_table",
+      "targetId": "output_node"
+    }
+  ]
+}

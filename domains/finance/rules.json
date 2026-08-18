@@ -1,0 +1,211 @@
+{
+  "nodes": [
+    {
+      "id": "input_node",
+      "name": "Finance Input Node",
+      "type": "inputNode"
+    },
+    {
+      "id": "finance_decision_table",
+      "name": "Mortgage & Loan Underwriting Matrix",
+      "type": "decisionTableNode",
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [
+          {
+            "id": "in_score",
+            "name": "Credit Score",
+            "field": "credit_score",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_dti",
+            "name": "Debt to Income Ratio",
+            "field": "(monthly_debt * 12) / annual_income",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_ltv",
+            "name": "Loan to Value Ratio",
+            "field": "requested_loan_amount / property_value",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_emp",
+            "name": "Employment Years",
+            "field": "employment_years",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_first",
+            "name": "Is First Time Buyer",
+            "field": "is_first_time_buyer",
+            "defaultValue": ""
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out_decision",
+            "name": "Decision",
+            "field": "decision",
+            "defaultValue": ""
+          },
+          {
+            "id": "out_rate",
+            "name": "Approved Interest Rate",
+            "field": "approved_interest_rate",
+            "defaultValue": "0.0"
+          },
+          {
+            "id": "out_limit",
+            "name": "Max Credit Limit",
+            "field": "max_credit_limit",
+            "defaultValue": "0.0"
+          },
+          {
+            "id": "out_reason",
+            "name": "Audit Reason",
+            "field": "audit_reason",
+            "defaultValue": ""
+          }
+        ],
+        "rules": [
+          {
+            "_id": "fin_rule_0a_negative_dti",
+            "_description": "Invalid negative DTI (malformed debt/income inputs) rejected",
+            "in_score": "",
+            "in_dti": "< 0",
+            "in_ltv": "",
+            "in_emp": "",
+            "in_first": "",
+            "out_decision": "\"REJECTED\"",
+            "out_rate": "0.0",
+            "out_limit": "0.0",
+            "out_reason": "\"Invalid negative debt-to-income ratio (malformed debt or income input)\""
+          },
+          {
+            "_id": "fin_rule_0b_negative_ltv",
+            "_description": "Invalid negative LTV (malformed loan/property inputs) rejected",
+            "in_score": "",
+            "in_dti": "",
+            "in_ltv": "< 0",
+            "in_emp": "",
+            "in_first": "",
+            "out_decision": "\"REJECTED\"",
+            "out_rate": "0.0",
+            "out_limit": "0.0",
+            "out_reason": "\"Invalid negative loan-to-value ratio (malformed loan or property input)\""
+          },
+          {
+            "_id": "fin_rule_1_subprime_rejection",
+            "_description": "Credit score below 580 rejected",
+            "in_score": "< 580",
+            "in_dti": "",
+            "in_ltv": "",
+            "in_emp": "",
+            "in_first": "",
+            "out_decision": "\"REJECTED\"",
+            "out_rate": "0.0",
+            "out_limit": "0.0",
+            "out_reason": "\"Subprime credit score below regulatory underwriting minimum (580)\""
+          },
+          {
+            "_id": "fin_rule_2_excessive_dti",
+            "_description": "DTI > 45% rejected",
+            "in_score": "",
+            "in_dti": "> 0.45",
+            "in_ltv": "",
+            "in_emp": "",
+            "in_first": "",
+            "out_decision": "\"REJECTED\"",
+            "out_rate": "0.0",
+            "out_limit": "0.0",
+            "out_reason": "\"Debt-to-Income (DTI) ratio exceeds maximum conforming threshold (45%)\""
+          },
+          {
+            "_id": "fin_rule_3_excessive_ltv",
+            "_description": "LTV > 95% for non-first-time buyers rejected",
+            "in_score": "",
+            "in_dti": "",
+            "in_ltv": "> 0.95",
+            "in_emp": "",
+            "in_first": "false",
+            "out_decision": "\"REJECTED\"",
+            "out_rate": "0.0",
+            "out_limit": "0.0",
+            "out_reason": "\"Loan-to-Value (LTV) exceeds 95% limit for non-first-time buyers\""
+          },
+          {
+            "_id": "fin_rule_4_prime_auto_approval",
+            "_description": "Prime tier: score >= 740, DTI <= 36%, LTV <= 80%, emp >= 2.0 -> 5.85% rate",
+            "in_score": ">= 740",
+            "in_dti": "<= 0.36",
+            "in_ltv": "<= 0.80",
+            "in_emp": ">= 2.0",
+            "in_first": "",
+            "out_decision": "\"AUTO_APPROVED\"",
+            "out_rate": "5.85",
+            "out_limit": "requested_loan_amount",
+            "out_reason": "\"Prime tier qualification: low DTI, prime credit score, <= 80% LTV\""
+          },
+          {
+            "_id": "fin_rule_5_conforming_approval",
+            "_description": "Standard conforming: score >= 680, DTI <= 43%, emp >= 2.0 -> 6.65% rate",
+            "in_score": ">= 680",
+            "in_dti": "<= 0.43",
+            "in_ltv": "<= 0.90",
+            "in_emp": ">= 2.0",
+            "in_first": "",
+            "out_decision": "\"AUTO_APPROVED\"",
+            "out_rate": "6.65",
+            "out_limit": "requested_loan_amount",
+            "out_reason": "\"Standard conforming loan approval\""
+          },
+          {
+            "_id": "fin_rule_6_employment_short",
+            "_description": "Employment under 2 years requires manual underwriting",
+            "in_score": ">= 620",
+            "in_dti": "<= 0.43",
+            "in_ltv": "<= 0.95",
+            "in_emp": "< 2.0",
+            "in_first": "",
+            "out_decision": "\"MANUAL_UNDERWRITING\"",
+            "out_rate": "7.25",
+            "out_limit": "requested_loan_amount",
+            "out_reason": "\"Underwriting verification required: employment history < 2 years\""
+          },
+          {
+            "_id": "fin_rule_7_fallback",
+            "_description": "Senior underwriter review fallback",
+            "in_score": "",
+            "in_dti": "",
+            "in_ltv": "",
+            "in_emp": "",
+            "in_first": "",
+            "out_decision": "\"MANUAL_UNDERWRITING\"",
+            "out_rate": "0.0",
+            "out_limit": "0.0",
+            "out_reason": "\"Requires senior underwriter manual risk review\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "output_node",
+      "name": "Finance Output Node",
+      "type": "outputNode"
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_in_to_dt",
+      "sourceId": "input_node",
+      "targetId": "finance_decision_table"
+    },
+    {
+      "id": "edge_dt_to_out",
+      "sourceId": "finance_decision_table",
+      "targetId": "output_node"
+    }
+  ]
+}

@@ -1,0 +1,198 @@
+{
+  "nodes": [
+    {
+      "id": "input_node",
+      "name": "E-Commerce Input Node",
+      "type": "inputNode"
+    },
+    {
+      "id": "discount_decision_table",
+      "name": "E-Commerce Dynamic Discount Matrix",
+      "type": "decisionTableNode",
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [
+          {
+            "id": "in_clearance",
+            "name": "Contains Clearance Items",
+            "field": "contains_clearance_items",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_coupon",
+            "name": "Coupon Code",
+            "field": "coupon_code",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_tier",
+            "name": "Customer Tier",
+            "field": "customer_tier",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_total",
+            "name": "Cart Total",
+            "field": "cart_total",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_count",
+            "name": "Items Count",
+            "field": "items_count",
+            "defaultValue": ""
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out_decision",
+            "name": "Decision",
+            "field": "decision",
+            "defaultValue": ""
+          },
+          {
+            "id": "out_pct",
+            "name": "Discount Percentage",
+            "field": "discount_percentage",
+            "defaultValue": "0.0"
+          },
+          {
+            "id": "out_price",
+            "name": "Final Price",
+            "field": "final_price",
+            "defaultValue": "0.0"
+          },
+          {
+            "id": "out_shipping",
+            "name": "Free Shipping",
+            "field": "free_shipping",
+            "defaultValue": "false"
+          },
+          {
+            "id": "out_reason",
+            "name": "Audit Reason",
+            "field": "audit_reason",
+            "defaultValue": ""
+          }
+        ],
+        "rules": [
+          {
+            "_id": "ecom_rule_1_clearance_coupon_conflict",
+            "_description": "Coupons excluded when clearance items present",
+            "in_clearance": "true",
+            "in_coupon": "\"SAVE20\", \"VIP50\"",
+            "in_tier": "",
+            "in_total": "",
+            "in_count": "",
+            "out_decision": "\"PROMO_EXCLUDED\"",
+            "out_pct": "0.0",
+            "out_price": "cart_total",
+            "out_shipping": "false",
+            "out_reason": "\"Promotional coupons cannot be combined with clearance items\""
+          },
+          {
+            "_id": "ecom_rule_2_platinum_tier",
+            "_description": "Platinum VIP tier gets 25% off on orders >= $200 with free shipping",
+            "in_clearance": "",
+            "in_coupon": "",
+            "in_tier": "\"PLATINUM\"",
+            "in_total": ">= 200.0",
+            "in_count": "",
+            "out_decision": "\"DISCOUNT_APPLIED\"",
+            "out_pct": "25.0",
+            "out_price": "cart_total * 0.75",
+            "out_shipping": "true",
+            "out_reason": "\"Platinum VIP Tier 25% discount with complimentary expedited shipping\""
+          },
+          {
+            "_id": "ecom_rule_3_save20_coupon",
+            "_description": "SAVE20 coupon gets 20% off on orders >= $100 with free shipping",
+            "in_clearance": "",
+            "in_coupon": "\"SAVE20\"",
+            "in_tier": "",
+            "in_total": ">= 100.0",
+            "in_count": "",
+            "out_decision": "\"DISCOUNT_APPLIED\"",
+            "out_pct": "20.0",
+            "out_price": "cart_total * 0.80",
+            "out_shipping": "true",
+            "out_reason": "\"SAVE20 coupon applied with free shipping\""
+          },
+          {
+            "_id": "ecom_rule_4_gold_loyalty",
+            "_description": "Gold VIP tier gets 15% off on orders >= $100 with free shipping",
+            "in_clearance": "",
+            "in_coupon": "",
+            "in_tier": "\"GOLD\", \"PLATINUM\"",
+            "in_total": ">= 100.0",
+            "in_count": "",
+            "out_decision": "\"DISCOUNT_APPLIED\"",
+            "out_pct": "15.0",
+            "out_price": "cart_total * 0.85",
+            "out_shipping": "true",
+            "out_reason": "\"Gold/Platinum VIP 15% loyalty discount\""
+          },
+          {
+            "_id": "ecom_rule_5_silver_loyalty",
+            "_description": "Silver tier gets 10% off on orders >= $75",
+            "in_clearance": "",
+            "in_coupon": "",
+            "in_tier": "\"SILVER\"",
+            "in_total": ">= 75.0",
+            "in_count": "",
+            "out_decision": "\"DISCOUNT_APPLIED\"",
+            "out_pct": "10.0",
+            "out_price": "cart_total * 0.90",
+            "out_shipping": "false",
+            "out_reason": "\"Silver member 10% discount\""
+          },
+          {
+            "_id": "ecom_rule_6_bulk_bundle",
+            "_description": "Bulk quantity 5+ items gets 5% bundle discount",
+            "in_clearance": "",
+            "in_coupon": "",
+            "in_tier": "",
+            "in_total": "",
+            "in_count": ">= 5",
+            "out_decision": "\"DISCOUNT_APPLIED\"",
+            "out_pct": "5.0",
+            "out_price": "cart_total * 0.95",
+            "out_shipping": "false",
+            "out_reason": "\"Volume bundle discount (5+ items)\""
+          },
+          {
+            "_id": "ecom_rule_7_fallback",
+            "_description": "Standard retail pricing",
+            "in_clearance": "",
+            "in_coupon": "",
+            "in_tier": "",
+            "in_total": "",
+            "in_count": "",
+            "out_decision": "\"STANDARD_PRICING\"",
+            "out_pct": "0.0",
+            "out_price": "cart_total",
+            "out_shipping": "false",
+            "out_reason": "\"Standard retail pricing\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "output_node",
+      "name": "E-Commerce Output Node",
+      "type": "outputNode"
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_in_to_dt",
+      "sourceId": "input_node",
+      "targetId": "discount_decision_table"
+    },
+    {
+      "id": "edge_dt_to_out",
+      "sourceId": "discount_decision_table",
+      "targetId": "output_node"
+    }
+  ]
+}

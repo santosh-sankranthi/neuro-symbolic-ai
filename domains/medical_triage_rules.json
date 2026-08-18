@@ -1,0 +1,160 @@
+{
+  "nodes": [
+    {
+      "id": "triage_input_node",
+      "name": "Patient Vital Signs & Symptoms",
+      "type": "inputNode"
+    },
+    {
+      "id": "triage_decision_table",
+      "name": "Emergency Room Clinical Triage Matrix",
+      "type": "decisionTableNode",
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [
+          {
+            "id": "in_conscious",
+            "name": "Is Conscious",
+            "field": "is_conscious",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_spo2",
+            "name": "Oxygen Saturation (SpO2 %)",
+            "field": "oxygen_saturation",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_hr",
+            "name": "Heart Rate (BPM)",
+            "field": "heart_rate",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_pain",
+            "name": "Severe Chest Pain",
+            "field": "severe_chest_pain",
+            "defaultValue": ""
+          },
+          {
+            "id": "in_sbp",
+            "name": "Systolic Blood Pressure (mmHg)",
+            "field": "systolic_bp",
+            "defaultValue": ""
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out_level",
+            "name": "Triage Level",
+            "field": "triage_level",
+            "defaultValue": ""
+          },
+          {
+            "id": "out_action",
+            "name": "Immediate Action Required",
+            "field": "action_required",
+            "defaultValue": ""
+          },
+          {
+            "id": "out_priority",
+            "name": "Priority Code",
+            "field": "priority_code",
+            "defaultValue": "4"
+          }
+        ],
+        "rules": [
+          {
+            "_id": "rule_1_unconscious",
+            "_description": "Rule 1: Unconscious patient -> Level 1 Resuscitation",
+            "in_conscious": "false",
+            "in_spo2": "",
+            "in_hr": "",
+            "in_pain": "",
+            "in_sbp": "",
+            "out_level": "\"LEVEL_1_RESUSCITATION\"",
+            "out_action": "\"Immediate trauma bay resuscitation & airway management\"",
+            "out_priority": "1"
+          },
+          {
+            "_id": "rule_2a_critical_hypoxia",
+            "_description": "Rule 2a: Oxygen saturation < 90% -> Level 2 Emergent",
+            "in_conscious": "true",
+            "in_spo2": "< 90.0",
+            "in_hr": "",
+            "in_pain": "",
+            "in_sbp": "",
+            "out_level": "\"LEVEL_2_EMERGENT\"",
+            "out_action": "\"Immediate high-flow oxygen & continuous respiratory monitoring\"",
+            "out_priority": "2"
+          },
+          {
+            "_id": "rule_2b_extreme_tachycardia",
+            "_description": "Rule 2b: Heart rate > 140 bpm -> Level 2 Emergent",
+            "in_conscious": "true",
+            "in_spo2": "",
+            "in_hr": "> 140.0",
+            "in_pain": "",
+            "in_sbp": "",
+            "out_level": "\"LEVEL_2_EMERGENT\"",
+            "out_action": "\"Immediate continuous ECG telemetry & medical team alert\"",
+            "out_priority": "2"
+          },
+          {
+            "_id": "rule_2c_chest_pain_tachycardia",
+            "_description": "Rule 2c: Severe chest pain with heart rate >= 100 -> Level 2 Emergent",
+            "in_conscious": "true",
+            "in_spo2": "",
+            "in_hr": ">= 100.0",
+            "in_pain": "true",
+            "in_sbp": "",
+            "out_level": "\"LEVEL_2_EMERGENT\"",
+            "out_action": "\"Immediate STAT 12-lead ECG & emergency cardiology consult\"",
+            "out_priority": "2"
+          },
+          {
+            "_id": "rule_3_hypertensive_crisis",
+            "_description": "Rule 3: Systolic BP > 180 mmHg or SpO2 <= 94% -> Level 3 Urgent",
+            "in_conscious": "true",
+            "in_spo2": "<= 94.0",
+            "in_hr": "",
+            "in_pain": "",
+            "in_sbp": "",
+            "out_level": "\"LEVEL_3_URGENT\"",
+            "out_action": "\"Urgent nursing assessment & vital signs re-evaluation\"",
+            "out_priority": "3"
+          },
+          {
+            "_id": "rule_4_fallback_non_urgent",
+            "_description": "Rule 4: Default fallback -> Level 4 Non-Urgent",
+            "in_conscious": "true",
+            "in_spo2": "",
+            "in_hr": "",
+            "in_pain": "",
+            "in_sbp": "",
+            "out_level": "\"LEVEL_4_NON_URGENT\"",
+            "out_action": "\"Standard triage queue for routine physician examination\"",
+            "out_priority": "4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "triage_output_node",
+      "name": "Triage Output",
+      "type": "outputNode"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_triage_in_to_dt",
+      "sourceId": "triage_input_node",
+      "targetId": "triage_decision_table"
+    },
+    {
+      "id": "e_triage_dt_to_out",
+      "sourceId": "triage_decision_table",
+      "targetId": "triage_output_node"
+    }
+  ]
+}
